@@ -2046,7 +2046,10 @@ async function regenerate(idx = null) {
   const from = typeof idx === "number" ? idx : S.msgs.length - 1;
   const target = S.msgs[from];
   if (!target || target.role === "user") return;
-  const flags = { thinkingOn: target.thinkingOn !== false, searchOn: !!target.searchOn };
+  const flags = {
+    thinkingOn: typeof target.thinkingOn === "boolean" ? target.thinkingOn : (S.cfg.thinking === "on"),
+    searchOn: typeof target.searchOn === "boolean" ? target.searchOn : !!S.cfg.search,
+  };
   let userIdx = -1;
   for (let i = from - 1; i >= 0; i--) {
     if (S.msgs[i].role === "user") { userIdx = i; break; }
@@ -2133,10 +2136,10 @@ async function runStream(text, images = [], opts = {}) {
   const prefix = prefixIdx != null ? S.msgs[prefixIdx] : null;
   const thinkingOn = typeof opts.thinkingOn === "boolean"
     ? opts.thinkingOn
-    : (prefix ? prefix.thinkingOn !== false : S.cfg.thinking === "on");
+    : (prefix && typeof prefix.thinkingOn === "boolean" ? prefix.thinkingOn : S.cfg.thinking === "on");
   const searchOn = typeof opts.searchOn === "boolean"
     ? opts.searchOn
-    : (prefix ? !!prefix.searchOn : !!S.cfg.search);
+    : (prefix && typeof prefix.searchOn === "boolean" ? prefix.searchOn : !!S.cfg.search);
   const streamChatId = S.activeId;
   const alive = () => S.activeId === streamChatId;
 

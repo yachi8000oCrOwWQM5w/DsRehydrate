@@ -141,7 +141,8 @@ export const cleanMsgs = (msgs) => (msgs || []).map((m) => ({
   status: m.status || "done", finishReason: m.finishReason || "",
   thinkStart: m.thinkStart || 0, thinkEnd: m.thinkEnd || 0,
   error: m.error || null, cites: m.cites || [],
-  thinkingOn: m.thinkingOn !== false, searchOn: !!m.searchOn,
+  thinkingOn: typeof m.thinkingOn === "boolean" ? m.thinkingOn : undefined,
+  searchOn: typeof m.searchOn === "boolean" ? m.searchOn : undefined,
   branchAnchor: !!m.branchAnchor,
 }));
 
