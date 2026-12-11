@@ -1464,6 +1464,8 @@ async function onMsgAction(e) {
     return;
   }
 
+  if (S.busy && ["del", "fork", "editAttach", "cancelEdit", "sendEdit"].includes(act)) return;
+
   const idx = Number(b.dataset.idx);
   const m = S.msgs[idx];
   if (!m) return;
@@ -1683,13 +1685,18 @@ function branchGroupAt(idx) {
     const base = msgSig(group[0].msgs[k]);
     if (!group.every((g) => msgSig(g.msgs[k]) === base)) { firstDiff = k; break; }
   }
-  if (firstDiff < 0) return null;
+  let byLength = false;
+  if (firstDiff < 0) {
+    if (group.every((g) => g.msgs.length === minLen)) return null;
+    firstDiff = minLen;
+    byLength = true;
+  }
   let anchor = -1;
-  if (group[0].msgs[firstDiff]?.role === "user") {
+  if (!byLength && S.msgs[firstDiff]?.role === "user") {
     anchor = firstDiff;
   } else {
     for (let k = firstDiff - 1; k >= 0; k--) {
-      if (group[0].msgs[k]?.role === "user") { anchor = k; break; }
+      if (S.msgs[k]?.role === "user") { anchor = k; break; }
     }
   }
   if (anchor !== idx) return null;
