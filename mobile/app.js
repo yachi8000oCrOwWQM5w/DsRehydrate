@@ -1661,7 +1661,6 @@ const msgSig = (m) => JSON.stringify([
   m.role, String(m.text || ""), (m.images || []).join("|"),
 ]);
 const prefixSig = (msgs, end) => (end < 0 ? "[]" : JSON.stringify(msgs.slice(0, end + 1).map(msgSig)));
-const suffixSig = (msgs, start) => JSON.stringify(msgs.slice(start).map(msgSig));
 
 function branchGroupAt(idx) {
   if (S.branches.length < 2) return null;
@@ -1675,7 +1674,26 @@ function branchGroupAt(idx) {
     if (prefixSig(b, idx - 1) === sig) group.push({ gi, msgs: b });
   });
   if (group.length < 2) return null;
-  if (new Set(group.map((g) => suffixSig(g.msgs, idx))).size < 2) return null;
+
+  // 只认这一组真正开始分叉的位置：编辑提问时分叉在用户消息本身，
+  // 重新生成时分叉在这条用户消息后面的 AI 回答。
+  const minLen = Math.min(...group.map((g) => g.msgs.length));
+  let firstDiff = -1;
+  for (let k = idx; k < minLen; k++) {
+    const base = msgSig(group[0].msgs[k]);
+    if (!group.every((g) => msgSig(g.msgs[k]) === base)) { firstDiff = k; break; }
+  }
+  if (firstDiff < 0) return null;
+  let anchor = -1;
+  if (group[0].msgs[firstDiff]?.role === "user") {
+    anchor = firstDiff;
+  } else {
+    for (let k = firstDiff - 1; k >= 0; k--) {
+      if (group[0].msgs[k]?.role === "user") { anchor = k; break; }
+    }
+  }
+  if (anchor !== idx) return null;
+
   const pos = group.findIndex((g) => g.gi === S.branchIdx);
   if (pos < 0) return null;
   return { group, pos, count: group.length };
